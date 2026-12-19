@@ -71,6 +71,10 @@ echo "==> zipalign"
 "$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
 KS="$ROOT/keystore/amber-release.jks"
+if [ ! -f "$KS" ] && [ -f "$KS.base64" ]; then
+  echo "==> 从 Base64 还原签名密钥"
+  base64 -d "$KS.base64" > "$KS" 2>/dev/null || base64 --decode "$KS.base64" > "$KS"
+fi
 if [ ! -f "$KS" ]; then
   echo "==> 生成签名密钥"
   keytool -genkeypair -v -keystore "$KS" -alias amber -keyalg RSA -keysize 2048 -validity 10000 \
