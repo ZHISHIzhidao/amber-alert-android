@@ -4,15 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 盾牌主体 -->
+    <!-- 盾牌主体：置于自适应图标 72dp 安全区内 -->
     <path
         android:fillColor="#FFB300"
-        android:pathData="M54,24 L83,35.5 V55 C83,72.5 70.5,85.5 54,92 C37.5,85.5 25,72.5 25,55 V35.5 Z" />
-    <!-- 感叹号 -->
+        android:pathData="M54,23 L83,34 V53 C83,69.5 70.5,81.5 54,86.5 C37.5,81.5 25,69.5 25,53 V34 Z" />
+    <!-- 感叹号竖条 -->
     <path
         android:fillColor="#1B1206"
-        android:pathData="M49.5,43 H58.5 L57.4,66 H50.6 Z" />
+        android:pathData="M49,35.5 H59 L57.5,60.5 H50.5 Z" />
+    <!-- 感叹号圆点：圆心 (54,69.5)，半径 5，与竖条留出 4 的间距 -->
     <path
         android:fillColor="#1B1206"
-        android:pathData="M54,71.5 m-5,0 a5,5 0,1 1,10 0 a5,5 0,1 1,-10 0" />
+        android:pathData="M49,69.5 A5,5 0 1,1 59,69.5 A5,5 0 1,1 49,69.5 Z" />
 </vector>
