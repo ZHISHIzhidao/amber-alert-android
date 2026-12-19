@@ -21,8 +21,8 @@ fi
 OUT="$ROOT/build"
 APP="$ROOT/app/src/main"
 
-VERSION_CODE=1
-VERSION_NAME=1.0.0
+VERSION_CODE=2
+VERSION_NAME=1.1.0
 
 echo "==> 清理 build 目录"
 rm -rf "$OUT"

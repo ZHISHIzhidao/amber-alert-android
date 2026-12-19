@@ -43,6 +43,18 @@ public class Store {
     public static boolean isVibrateOn(Context c) { return sp(c).getBoolean("vibrate_on", true); }
     public static void setVibrateOn(Context c, boolean v) { sp(c).edit().putBoolean("vibrate_on", v).apply(); }
 
+    /** 响铃方式：ringtone=应用内循环播放系统闹钟铃声；clock=调用系统时钟计时器响铃 */
+    public static String getSoundMode(Context c) {
+        return "clock".equals(sp(c).getString("sound_mode", "ringtone")) ? "clock" : "ringtone";
+    }
+    public static void setSoundMode(Context c, String v) {
+        sp(c).edit().putString("sound_mode", "clock".equals(v) ? "clock" : "ringtone").apply();
+    }
+
+    /** 用户选定的系统闹钟铃声 URI；空串表示跟随系统当前默认闹钟铃声 */
+    public static String getAlarmSoundUri(Context c) { return sp(c).getString("alarm_sound_uri", ""); }
+    public static void setAlarmSoundUri(Context c, String uri) { sp(c).edit().putString("alarm_sound_uri", uri == null ? "" : uri).apply(); }
+
     // ---------- 抓取状态 ----------
     public static long getLastFetch(Context c) { return sp(c).getLong("last_fetch", 0L); }
     public static void setLastFetch(Context c, long t) { sp(c).edit().putLong("last_fetch", t).apply(); }

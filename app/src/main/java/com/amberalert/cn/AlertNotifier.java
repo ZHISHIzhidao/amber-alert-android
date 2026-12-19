@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
 
 /** 通知渠道与警报通知构建。 */
 public class AlertNotifier {
@@ -90,7 +91,20 @@ public class AlertNotifier {
         String text = it.summary();
         if (extraCount > 0) text = text + "（另有 " + extraCount + " 条新警情，请打开应用查看）";
         boolean sound = Store.isSoundOn(ctx) || Store.isVibrateOn(ctx);
-        String channel = sound ? CH_ALERT_SOUND : CH_ALERT_SILENT;
+        // 能全屏弹出警报页时，由警报页统一播放系统闹钟铃声，通知渠道保持静音避免“双响”；
+        // 无法全屏时（如未授予锁屏全屏提醒权限），改由通知渠道用系统闹钟铃声提醒。
+        String channel = CH_ALERT_SILENT;
+        if (sound) {
+            boolean full = true;
+            if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    full = nm.canUseFullScreenIntent();
+                } catch (Exception e) {
+                    full = true;
+                }
+            }
+            if (!full) channel = CH_ALERT_SOUND;
+        }
 
         Notification.Builder b = new Notification.Builder(ctx, channel)
                 .setSmallIcon(R.drawable.ic_stat_alert)
