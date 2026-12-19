@@ -10,17 +10,17 @@
 
 | 功能 | 说明 |
 | --- | --- |
-| 🔴 安珀警报弹窗 | 新警情触发时全屏弹出（支持锁屏显示），循环播放系统闹钟铃声 + 节奏振动，直到点击「已了解，关闭警报」 |
+| 🔴 安珀警报弹窗 | 新警情触发时全屏弹出（支持锁屏显示），按系统闹钟方式响铃 + 节奏振动，直到点击「已了解，关闭警报」 |
 | 🛰 附近警情匹配 | 获取本机定位并反查省/市，按「同城 / 同省 / 全国」筛选；支持地址地理编码后用 Haversine 公式估算“距你约 X 公里” |
 | 🔄 后台守护 | 前台服务 + 常驻通知，按 15 / 30 / 60 分钟轮询；开机自动恢复；首轮只建立基线，不拿历史旧闻打扰 |
 | 📋 警情列表与详情 | 展示官方发布的急寻儿童姓名、年龄、性别、走失地点、发布时间、联系电话、官方通报照片；支持查看原文、转发协查、一键拨号 |
 | 🔔 演练模式 | 「模拟警报（演练）」用明确的模拟数据（标注“演练·非真实警情”）测试弹窗、响铃和振动 |
 | ⚙️ 系统权限引导 | 通知权限、定位权限、锁屏全屏提醒（Android 14+）、电池优化白名单状态一目了然，一键跳转设置 |
-| 🪶 轻量纯净 | 无 AndroidX / 无第三方 SDK / 无广告 / 无账号 / 不收集上传任何个人数据，APK 仅约 60 KB |
+| 🪶 轻量纯净 | 无 AndroidX / 无第三方 SDK / 无广告 / 无账号 / 不收集上传任何个人数据，APK 仅约 65 KB |
 
 ## 安装
 
-1. 下载 [Releases 最新版](https://github.com/ZHISHIzhidao/amber-alert-android/releases/latest) 里的 `AmberAlert-v1.0.0.apk`（仓库推送后由 GitHub Actions 自动构建、签名并发布；也可以按下方「构建」一节在本地生成）。
+1. 下载 [Releases 最新版](https://github.com/ZHISHIzhidao/amber-alert-android/releases/latest) 里的 `AmberAlert-v1.1.0.apk`（仓库推送后由 GitHub Actions 自动构建、签名并发布；也可以按下方「构建」一节在本地生成）。
 2. 在手机上允许「安装未知来源应用」后安装。支持 Android 8.0（API 26）及以上。
 3. 首次打开按提示允许**定位**和**通知**权限。
    - Android 14 及以上：如需锁屏直接弹出警报页，请到「设置 → 权限与系统设置 → 锁屏全屏提醒」允许。
@@ -31,7 +31,9 @@
 - **开启守护**：点击首页顶部的大卡片（或右侧开关）。开启后出现常驻通知「安珀警报 · 守护中」。
 - **立即刷新**：首页「附近警情」右侧的「立即刷新」会马上抓取一次官方公开页面。
 - **模拟警报**：首页底部「模拟警报（演练）」查看全屏警报效果；演练数据不会进入警情列表。
-- **设置**：右上角「设置」可调整推送范围（同城 / 同省 / 全国，默认同省）、检查频率（15 / 30 / 60 分钟，默认 15 分钟）、警报声音与振动开关。
+- **设置**：右上角「设置」可调整推送范围（同城 / 同省 / 全国，默认同省）、检查频率（15 / 30 / 60 分钟，默认 15 分钟）、警报声音与振动开关，以及**响铃方式**：
+  - 「系统闹钟铃声」（默认）：在警报页内循环播放手机当前设置的系统闹钟铃声，走系统闹钟音量通道；点击「选择系统闹钟铃声」可调用系统铃声选择器更换。
+  - 「系统时钟计时器」：触发时调用系统自带「时钟」App 的计时器，由系统时钟按闹钟方式响铃。
 
 ## 数据来源与工作原理
 
@@ -48,16 +50,16 @@
 
 环境要求：
 - JDK 11 及以上（`javac` 在 PATH 中）
-- Android SDK：`platforms/android-34`、`build-tools/34.0.0`（脚本也会自动回退到已安装的最新版本）
-- 设置 `ANDROID_SDK_ROOT` 指向 SDK 目录（也可用 `ANDROID_HOME`，或直接改 `build.sh`）
+- Android SDK：`platforms/android-34`、`build-tools/34.0.0`
+- 设置 `ANDROID_SDK_ROOT` 指向 SDK 目录（默认 `/home/user/android-sdk`，也可直接改 `build.sh`）
 
 ```bash
-bash build.sh
-# 产物：AmberAlert-v1.0.0.apk
+./build.sh
+# 产物：AmberAlert-v1.1.0.apk
 ```
 
 说明：
-- 发布签名密钥（自签名）为 `keystore/amber-release.jks`，alias `amber`，密码 `amberalert2026`，仅用于本项目；仓库同时保存了它的 Base64 文本 `amber-release.jks.base64`，脚本在缺少 `.jks` 时会自动还原，保证 GitHub Actions 每次构建的签名一致、可覆盖安装升级。
+- 发布签名密钥（自签名）为 `keystore/amber-release.jks`，alias `amber`，密码 `amberalert2026`，仅用于本项目；仓库同时保存了它的 Base64 文本 `keystore/amber-release.jks.base64`，脚本在缺少 `.jks` 时会自动还原，保证 GitHub Actions 每次构建的签名一致、可覆盖安装升级。
 - 没有 JDK 时 `build.sh` 会尝试使用 Eclipse 编译器 ECJ（`ECJ_JAR` 指定路径），需可用的 `java` 运行时。
 - 推送到 `main` 分支后，`.github/workflows/build.yml` 会自动构建、上传 artifact，并把 APK 发布到 Releases 的 `latest` 标签。
 
