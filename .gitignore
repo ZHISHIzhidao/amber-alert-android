@@ -1,0 +1,10 @@
+# 构建中间产物
+build/
+*.class
+*.dex
+
+# IDE / 本地配置
+.idea/
+*.iml
+local.properties
+.gradle/

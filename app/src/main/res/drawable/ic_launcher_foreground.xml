@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 盾牌主体 -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M54,24 L83,35.5 V55 C83,72.5 70.5,85.5 54,92 C37.5,85.5 25,72.5 25,55 V35.5 Z" />
+    <!-- 感叹号 -->
+    <path
+        android:fillColor="#1B1206"
+        android:pathData="M49.5,43 H58.5 L57.4,66 H50.6 Z" />
+    <path
+        android:fillColor="#1B1206"
+        android:pathData="M54,71.5 m-5,0 a5,5 0,1 1,10 0 a5,5 0,1 1,-10 0" />
+</vector>

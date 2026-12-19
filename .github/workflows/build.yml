@@ -1,0 +1,43 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build signed APK
+        run: bash build.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AmberAlert-apk
+          path: AmberAlert-v1.0.0.apk
+
+      - name: Publish to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest AmberAlert-v1.0.0.apk \
+              --title "安珀警报 v1.0.0（自动构建）" \
+              --notes "安珀警报 Android 版自动构建产物，支持 Android 8.0 及以上。非官方公益项目，如遇儿童走失请立即拨打 110。"
+          else
+            gh release upload latest AmberAlert-v1.0.0.apk --clobber
+          fi
