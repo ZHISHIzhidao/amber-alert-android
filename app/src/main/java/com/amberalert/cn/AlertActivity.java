@@ -10,7 +10,6 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.net.Uri;
-import android.provider.AlarmClock;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -238,10 +237,10 @@ public class AlertActivity extends Activity {
     private void startAlarm() {
         stopAlarm();
         if (Store.isSoundOn(this)) {
-            if ("clock".equals(Store.getSoundMode(this)) && startSystemClockTimer()) {
-                // 已交给系统时钟按闹钟方式响铃，不再叠加应用内铃声
-            } else {
+            if ("system".equals(Store.getSoundMode(this))) {
                 playSystemAlarm();
+            } else {
+                playBuiltinAlarm();
             }
         }
         if (Store.isVibrateOn(this)) {
@@ -270,19 +269,28 @@ public class AlertActivity extends Activity {
         }
     }
 
-    /**
-     * 调起系统自带「时钟」App 的计时器（1 秒、跳过设置界面），
-     * 倒计时结束即按系统闹钟的方式响铃和振动。
-     */
-    private boolean startSystemClockTimer() {
+    /** 循环播放应用自带的安珀警报音（853Hz + 960Hz 双音脉冲，走系统闹钟音量通道）。 */
+    private boolean playBuiltinAlarm() {
         try {
-            Intent timer = new Intent(AlarmClock.ACTION_SET_TIMER);
-            timer.putExtra(AlarmClock.EXTRA_LENGTH, 1);
-            timer.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
-            timer.putExtra(AlarmClock.EXTRA_MESSAGE, "安珀警报：儿童失踪紧急协查");
-            startActivity(timer);
+            MediaPlayer mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            mp.setAudioStreamType(AudioManager.STREAM_ALARM);
+            android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.amber_alert);
+            try {
+                mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            } finally {
+                afd.close();
+            }
+            mp.setLooping(true);
+            mp.prepare();
+            mp.start();
+            player = mp;
             return true;
         } catch (Exception e) {
+            player = null;
             return false;
         }
     }
