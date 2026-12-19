@@ -6,14 +6,17 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.media.RingtoneManager;
+import android.media.Ringtone;
 import android.net.Uri;
+import android.provider.AlarmClock;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.media.RingtoneManager;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -31,6 +34,7 @@ public class AlertActivity extends Activity {
 
     private ImageView bigIcon;
     private MediaPlayer player;
+    private Ringtone ringtone;
     private Vibrator vibrator;
     private ObjectAnimator pulse;
 
@@ -234,23 +238,10 @@ public class AlertActivity extends Activity {
     private void startAlarm() {
         stopAlarm();
         if (Store.isSoundOn(this)) {
-            try {
-                Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-                if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-                if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                if (uri != null) {
-                    MediaPlayer mp = new MediaPlayer();
-                    mp.setDataSource(this, uri);
-                    mp.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-                    mp.setLooping(true);
-                    mp.prepare();
-                    mp.start();
-                    player = mp;
-                }
-            } catch (Exception e) {
-                player = null;
+            if ("clock".equals(Store.getSoundMode(this)) && startSystemClockTimer()) {
+                // 已交给系统时钟按闹钟方式响铃，不再叠加应用内铃声
+            } else {
+                playSystemAlarm();
             }
         }
         if (Store.isVibrateOn(this)) {
@@ -279,7 +270,102 @@ public class AlertActivity extends Activity {
         }
     }
 
+    /**
+     * 调起系统自带「时钟」App 的计时器（1 秒、跳过设置界面），
+     * 倒计时结束即按系统闹钟的方式响铃和振动。
+     */
+    private boolean startSystemClockTimer() {
+        try {
+            Intent timer = new Intent(AlarmClock.ACTION_SET_TIMER);
+            timer.putExtra(AlarmClock.EXTRA_LENGTH, 1);
+            timer.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
+            timer.putExtra(AlarmClock.EXTRA_MESSAGE, "安珀警报：儿童失踪紧急协查");
+            startActivity(timer);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** 取当前要播放的系统闹钟铃声：用户选定 > 系统默认闹钟铃声 > 铃声库中第一首闹钟铃声 */
+    private Uri resolveAlarmUri() {
+        String saved = Store.getAlarmSoundUri(this);
+        if (!TextUtils.isEmpty(saved)) {
+            try {
+                Uri u = Uri.parse(saved);
+                if (u != null) return u;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            Uri u = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM);
+            if (u != null) return u;
+        } catch (Exception ignored) {
+        }
+        try {
+            Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            if (u != null) return u;
+        } catch (Exception ignored) {
+        }
+        try {
+            RingtoneManager rm = new RingtoneManager(this);
+            rm.setType(RingtoneManager.TYPE_ALARM);
+            if (rm.getCursor() != null && rm.getCursor().moveToFirst()) {
+                Uri u = rm.getRingtoneUri(0);
+                if (u != null) return u;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /** 循环播放手机当前设置的系统闹钟铃声（走系统闹钟音量通道，静音模式下也会响）。 */
+    private boolean playSystemAlarm() {
+        Uri uri = resolveAlarmUri();
+        if (uri == null) return false;
+        AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        // Android 9+ 优先用 Ringtone 播放系统铃声并开启循环
+        if (Build.VERSION.SDK_INT >= 28) {
+            try {
+                Ringtone r = RingtoneManager.getRingtone(this, uri);
+                if (r != null) {
+                    r.setAudioAttributes(attrs);
+                    r.setLooping(true);
+                    r.play();
+                    ringtone = r;
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        // 回退 MediaPlayer，同样走 STREAM_ALARM 闹钟音量通道
+        try {
+            MediaPlayer mp = new MediaPlayer();
+            mp.setDataSource(this, uri);
+            mp.setAudioAttributes(attrs);
+            mp.setAudioStreamType(AudioManager.STREAM_ALARM);
+            mp.setLooping(true);
+            mp.prepare();
+            mp.start();
+            player = mp;
+            return true;
+        } catch (Exception e) {
+            player = null;
+            return false;
+        }
+    }
+
     private void stopAlarm() {
+        if (ringtone != null) {
+            try {
+                ringtone.stop();
+            } catch (Exception ignored) {
+            }
+            ringtone = null;
+        }
         if (player != null) {
             try {
                 if (player.isPlaying()) player.stop();
@@ -311,7 +397,7 @@ public class AlertActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!dismissed && bigIcon != null && player == null && vibrator == null) {
+        if (!dismissed && bigIcon != null && player == null && ringtone == null && vibrator == null) {
             startAlarm();
         }
     }
