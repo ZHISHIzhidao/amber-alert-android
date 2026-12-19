@@ -5,11 +5,14 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -22,6 +25,17 @@ import android.widget.Toast;
 
 public class SettingsActivity extends Activity {
     private static final int REQ_SETTINGS = 202;
+    private static final int REQ_RINGTONE = 203;
+
+    private final String[] soundModeKeys = {"ringtone", "clock"};
+    private final String[] soundModeNames = {"系统闹钟铃声", "系统时钟计时器"};
+    private final String[] soundModeDescs = {
+            "在安珀警报页里循环播放手机当前设置的系统闹钟铃声（走闹钟音量通道），直到点「已了解，关闭警报」",
+            "触发时向系统自带「时钟」App 的计时器发一条 1 秒计时指令，由系统时钟按闹钟方式响铃；部分机型可能弹出时钟界面，需在时钟里停止"
+    };
+    private final TextView[] soundModeChips = new TextView[2];
+    private TextView tvSoundModeDesc;
+    private TextView tvSoundName;
 
     private final String[] scopeKeys = {"city", "province", "nation"};
     private final String[] scopeNames = {"同城", "同省", "全国"};
@@ -134,9 +148,47 @@ public class SettingsActivity extends Activity {
         // 警报方式
         LinearLayout alarmCard = card(root);
         alarmCard.addView(sectionTitle("警报方式", "收到新警情时全屏弹出警报页，并按以下设置响铃、振动"));
-        alarmCard.addView(makeSwitchRow("警报声音", "循环播放系统闹钟铃声，直到关闭警报", true));
+        alarmCard.addView(makeSwitchRow("警报声音", "开启后按下方「响铃方式」提醒，直到关闭警报", true));
         alarmCard.addView(dividerRow());
         alarmCard.addView(makeSwitchRow("振动提醒", "按“长振-短停”节奏持续振动", false));
+        alarmCard.addView(dividerRow());
+        alarmCard.addView(sectionTitle("响铃方式", "铃声与振动均走系统闹钟通道，手机静音时也会响"));
+        LinearLayout smRow = Ui.row(this);
+        smRow.setPadding(0, d(12), 0, 0);
+        for (int i = 0; i < 2; i++) {
+            final int idx = i;
+            TextView chip = Ui.bold(this, soundModeNames[i], 14, Ui.TEXT);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(0, d(11), 0, d(11));
+            LinearLayout.LayoutParams lp = Ui.lp(0, Ui.WC, 1f);
+            lp.setMargins(i == 0 ? 0 : d(5), 0, i == 0 ? d(5) : 0, 0);
+            chip.setLayoutParams(lp);
+            chip.setClickable(true);
+            chip.setOnClickListener(v -> {
+                Store.setSoundMode(this, soundModeKeys[idx]);
+                refreshSoundMode();
+            });
+            soundModeChips[i] = chip;
+            smRow.addView(chip);
+        }
+        alarmCard.addView(smRow);
+        tvSoundModeDesc = Ui.tv(this, "", 12, Ui.TEXT2);
+        tvSoundModeDesc.setPadding(0, d(10), 0, 0);
+        tvSoundModeDesc.setLineSpacing(0, 1.25f);
+        alarmCard.addView(tvSoundModeDesc);
+
+        tvSoundName = Ui.medium(this, "", 13, Ui.TEXT2);
+        tvSoundName.setPadding(0, d(12), 0, 0);
+        alarmCard.addView(tvSoundName);
+        TextView pick = Ui.medium(this, "选择系统闹钟铃声", 13, Ui.AMBER);
+        pick.setGravity(Gravity.CENTER);
+        pick.setPadding(0, d(10), 0, d(10));
+        pick.setBackground(Ui.ripple(0x33FFB300, Ui.rd(0x1FFFB300, 12, this)));
+        pick.setClickable(true);
+        LinearLayout.LayoutParams plp = Ui.lp(Ui.MP, Ui.WC);
+        plp.setMargins(0, d(8), 0, 0);
+        alarmCard.addView(pick, plp);
+        pick.setOnClickListener(v -> pickAlarmRingtone());
 
         // 权限与系统设置
         LinearLayout permCard = card(root);
@@ -195,6 +247,7 @@ public class SettingsActivity extends Activity {
         about.addView(ab);
 
         refreshChips();
+        refreshSoundMode();
         refreshPermRows();
     }
 
@@ -300,6 +353,66 @@ public class SettingsActivity extends Activity {
                     ? Ui.ripple(0x33000000, Ui.rd(Ui.AMBER, 12, this))
                     : Ui.ripple(0x22FFFFFF, Ui.rd(Ui.SURFACE2, 12, this)));
             intervalChips[i].setTextColor(sel ? Ui.INK : Ui.TEXT2);
+        }
+    }
+
+    private void refreshSoundMode() {
+        String mode = Store.getSoundMode(this);
+        for (int i = 0; i < 2; i++) {
+            boolean sel = soundModeKeys[i].equals(mode);
+            soundModeChips[i].setBackground(sel
+                    ? Ui.ripple(0x33000000, Ui.rd(Ui.AMBER, 12, this))
+                    : Ui.ripple(0x22FFFFFF, Ui.rd(Ui.SURFACE2, 12, this)));
+            soundModeChips[i].setTextColor(sel ? Ui.INK : Ui.TEXT2);
+            if (sel && tvSoundModeDesc != null) tvSoundModeDesc.setText(soundModeDescs[i]);
+        }
+        if (tvSoundName != null) tvSoundName.setText("当前闹钟铃声：" + currentAlarmSoundName());
+    }
+
+    private String currentAlarmSoundName() {
+        try {
+            String saved = Store.getAlarmSoundUri(this);
+            if (TextUtils.isEmpty(saved)) return "跟随系统默认闹钟铃声";
+            Ringtone r = RingtoneManager.getRingtone(this, Uri.parse(saved));
+            String t = r == null ? null : r.getTitle(this);
+            return TextUtils.isEmpty(t) ? "已选择的系统闹钟铃声" : t;
+        } catch (Exception e) {
+            return "跟随系统默认闹钟铃声";
+        }
+    }
+
+    private void pickAlarmRingtone() {
+        try {
+            Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
+            i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "选择系统闹钟铃声");
+            i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+            i.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+            String saved = Store.getAlarmSoundUri(this);
+            Uri existing = TextUtils.isEmpty(saved)
+                    ? RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+                    : Uri.parse(saved);
+            if (existing != null) i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing);
+            startActivityForResult(i, REQ_RINGTONE);
+        } catch (Exception e) {
+            Toast.makeText(this, "系统未提供铃声选择器", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_RINGTONE && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            String def = String.valueOf(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+            String defActual = String.valueOf(RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM));
+            if (uri == null || uri.toString().equals(def) || uri.toString().equals(defActual)) {
+                Store.setAlarmSoundUri(this, "");
+            } else {
+                Store.setAlarmSoundUri(this, uri.toString());
+            }
+            refreshSoundMode();
         }
     }
 
