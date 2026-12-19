@@ -21,12 +21,17 @@ fi
 OUT="$ROOT/build"
 APP="$ROOT/app/src/main"
 
-VERSION_CODE=2
-VERSION_NAME=1.1.0
+VERSION_CODE=3
+VERSION_NAME=1.2.0
 
 echo "==> 清理 build 目录"
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+
+if [ ! -f "$APP/res/raw/amber_alert.ogg" ] && [ ! -f "$APP/res/raw/amber_alert.wav" ]; then
+  echo "==> 生成自带安珀警报音"
+  python3 "$ROOT/tools/gen_alert_sound.py" "$APP/res/raw/amber_alert.wav"
+fi
 
 echo "==> aapt2 compile"
 "$BT/aapt2" compile --dir "$APP/res" -o "$OUT/res.zip"

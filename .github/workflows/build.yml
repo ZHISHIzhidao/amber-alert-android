@@ -28,18 +28,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AmberAlert-apk
-          path: AmberAlert-v1.1.0.apk
+          path: AmberAlert-v1.2.0.apk
 
       - name: Publish to GitHub Release (latest)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete-asset latest AmberAlert-v1.0.0.apk --yes || true
+          gh release delete-asset latest AmberAlert-v1.1.0.apk --yes || true
           if ! gh release view latest >/dev/null 2>&1; then
-            gh release create latest AmberAlert-v1.1.0.apk \
-              --title "安珀警报 v1.1.0（自动构建）" \
-              --notes "安珀警报 Android 版自动构建产物，支持 Android 8.0 及以上。v1.1.0：修正启动图标感叹号的位置与间距；铃声响铃方式改用系统闹钟（应用内循环系统闹钟铃声 / 系统时钟计时器）。非官方公益项目，如遇儿童走失请立即拨打 110。"
+            gh release create latest AmberAlert-v1.2.0.apk \
+              --title "安珀警报 v1.2.0（自动构建）" \
+              --notes "安珀警报 Android 版自动构建产物，支持 Android 8.0 及以上。v1.2.0：默认改用应用自带的安珀警报音（853Hz + 960Hz 双音脉冲），仍可在设置中切换为系统闹钟铃声；修正图标感叹号位置。非官方公益项目，如遇儿童走失请立即拨打 110。"
           else
-            gh release upload latest AmberAlert-v1.1.0.apk --clobber
-            gh release edit latest --title "安珀警报 v1.1.0（自动构建）" --notes "安珀警报 Android 版自动构建产物，支持 Android 8.0 及以上。v1.1.0：修正启动图标感叹号的位置与间距；铃声响铃方式改用系统闹钟（应用内循环系统闹钟铃声 / 系统时钟计时器）。非官方公益项目，如遇儿童走失请立即拨打 110。"
+            gh release upload latest AmberAlert-v1.2.0.apk --clobber
+            gh release edit latest --title "安珀警报 v1.2.0（自动构建）" --notes "安珀警报 Android 版自动构建产物，支持 Android 8.0 及以上。v1.2.0：默认改用应用自带的安珀警报音（853Hz + 960Hz 双音脉冲），仍可在设置中切换为系统闹钟铃声；修正图标感叹号位置。非官方公益项目，如遇儿童走失请立即拨打 110。"
           fi

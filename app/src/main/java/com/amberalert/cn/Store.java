@@ -43,12 +43,12 @@ public class Store {
     public static boolean isVibrateOn(Context c) { return sp(c).getBoolean("vibrate_on", true); }
     public static void setVibrateOn(Context c, boolean v) { sp(c).edit().putBoolean("vibrate_on", v).apply(); }
 
-    /** 响铃方式：ringtone=应用内循环播放系统闹钟铃声；clock=调用系统时钟计时器响铃 */
+    /** 响铃方式：custom=应用自带的安珀警报音（默认）；system=手机系统闹钟铃声 */
     public static String getSoundMode(Context c) {
-        return "clock".equals(sp(c).getString("sound_mode", "ringtone")) ? "clock" : "ringtone";
+        return "system".equals(sp(c).getString("sound_mode", "custom")) ? "system" : "custom";
     }
     public static void setSoundMode(Context c, String v) {
-        sp(c).edit().putString("sound_mode", "clock".equals(v) ? "clock" : "ringtone").apply();
+        sp(c).edit().putString("sound_mode", "system".equals(v) ? "system" : "custom").apply();
     }
 
     /** 用户选定的系统闹钟铃声 URI；空串表示跟随系统当前默认闹钟铃声 */
