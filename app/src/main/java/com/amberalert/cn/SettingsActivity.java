@@ -27,11 +27,11 @@ public class SettingsActivity extends Activity {
     private static final int REQ_SETTINGS = 202;
     private static final int REQ_RINGTONE = 203;
 
-    private final String[] soundModeKeys = {"ringtone", "clock"};
-    private final String[] soundModeNames = {"系统闹钟铃声", "系统时钟计时器"};
+    private final String[] soundModeKeys = {"custom", "system"};
+    private final String[] soundModeNames = {"自带安珀警报音", "系统闹钟铃声"};
     private final String[] soundModeDescs = {
-            "在安珀警报页里循环播放手机当前设置的系统闹钟铃声（走闹钟音量通道），直到点「已了解，关闭警报」",
-            "触发时向系统自带「时钟」App 的计时器发一条 1 秒计时指令，由系统时钟按闹钟方式响铃；部分机型可能弹出时钟界面，需在时钟里停止"
+            "使用应用自带的安珀警报音（853Hz + 960Hz 双音急促脉冲），循环播放直到点「已了解，关闭警报」",
+            "改用手机当前设置的系统闹钟铃声循环播放；可在下方调用系统铃声选择器更换"
     };
     private final TextView[] soundModeChips = new TextView[2];
     private TextView tvSoundModeDesc;
@@ -152,7 +152,7 @@ public class SettingsActivity extends Activity {
         alarmCard.addView(dividerRow());
         alarmCard.addView(makeSwitchRow("振动提醒", "按“长振-短停”节奏持续振动", false));
         alarmCard.addView(dividerRow());
-        alarmCard.addView(sectionTitle("响铃方式", "铃声与振动均走系统闹钟通道，手机静音时也会响"));
+        alarmCard.addView(sectionTitle("响铃方式", "两种铃声均走系统闹钟音量通道，手机静音时也会响"));
         LinearLayout smRow = Ui.row(this);
         smRow.setPadding(0, d(12), 0, 0);
         for (int i = 0; i < 2; i++) {
@@ -354,6 +354,7 @@ public class SettingsActivity extends Activity {
                     : Ui.ripple(0x22FFFFFF, Ui.rd(Ui.SURFACE2, 12, this)));
             intervalChips[i].setTextColor(sel ? Ui.INK : Ui.TEXT2);
         }
+        refreshSoundMode();
     }
 
     private void refreshSoundMode() {
