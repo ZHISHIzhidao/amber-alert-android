@@ -3,6 +3,7 @@
 用法：python3 tools/gen_alert_sound.py <输出.wav>
 仅使用 Python 标准库，GitHub Actions 构建时若缺少音频资源会自动调用。"""
 import math
+import os
 import struct
 import sys
 import wave
@@ -40,6 +41,7 @@ def envelope(i, n):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "amber_alert.wav"
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     n = int(SR * DUR)
     frames = bytearray()
     for i in range(n):
